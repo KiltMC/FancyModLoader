@@ -11,9 +11,6 @@ import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toSet;
 
-import com.google.common.graph.GraphBuilder;
-import com.google.common.graph.MutableGraph;
-import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -29,6 +26,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import com.google.common.graph.GraphBuilder;
+import com.google.common.graph.MutableGraph;
+import com.mojang.logging.LogUtils;
 import net.neoforged.fml.ModLoadingException;
 import net.neoforged.fml.ModLoadingIssue;
 import net.neoforged.fml.loading.moddiscovery.ModFile;
@@ -40,6 +41,7 @@ import net.neoforged.neoforgespi.locating.IModFile;
 import org.apache.maven.artifact.versioning.ArtifactVersion;
 import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 import org.slf4j.Logger;
+import xyz.bluspring.twill.loader.TwillOverrides;
 
 class ModSorter {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -113,6 +115,15 @@ class ModSorter {
         for (var modFile : ms.modFiles) {
             if (!loadedMods.contains(modFile)) {
                 modFile.close();
+            }
+
+            // Twill: Discard mod definitions that are bridged by Kilt
+            var knitAssociation = modFile.twill$knitAssociation;
+            if (knitAssociation != null && TwillOverrides.getInstance().tryMakeActive(knitAssociation)) {
+                modFile.close();
+                loadedMods.remove(modFile);
+                list.getModFiles().remove(modFile.getModFileInfo());
+                knitAssociation.setShouldScan(false);
             }
         }
 
@@ -271,6 +282,9 @@ class ModSorter {
     }
 
     private DependencyResolutionResult verifyDependencyVersions() {
+        if (true) // Twill: We already handle dependency verification ourselves.
+            return new DependencyResolutionResult(Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyMap());
+
         var modVersions = modFiles.stream()
                 .map(ModFile::getModInfos)
                 .<IModInfo>mapMulti(Iterable::forEach)
