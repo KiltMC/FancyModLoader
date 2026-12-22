@@ -10,6 +10,7 @@ import java.util.LinkedList;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
 import net.neoforged.neoforgespi.language.ModFileScanData;
 import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassVisitor;
@@ -17,7 +18,7 @@ import org.objectweb.asm.FieldVisitor;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
-import xyz.bluspring.kilt.loader.remap.MixinTypes;
+import xyz.bluspring.seam.util.MixinTypes;
 
 public class ModClassVisitor extends ClassVisitor {
     private Type asmType;
