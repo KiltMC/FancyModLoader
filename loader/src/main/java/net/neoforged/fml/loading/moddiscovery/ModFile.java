@@ -64,6 +64,8 @@ public class ModFile implements IModFile {
     public static final Attributes.Name TYPE = new Attributes.Name("FMLModType");
     private SecureJar.Status securityStatus;
 
+    private List<Path> kilt$paths;
+
     public ModFile(SecureJar jar, final ModFileInfoParser parser, ModFileDiscoveryAttributes attributes) {
         this(jar, parser, parseType(jar), attributes);
     }
@@ -99,6 +101,7 @@ public class ModFile implements IModFile {
 
         this.manifest = kiltMod.getManifest();
         this.modFileInfo = info;
+        this.kilt$paths = kiltMod.getPaths();
     }
 
     // Kilt: Copy from an implementing interface.
@@ -233,6 +236,16 @@ public class ModFile implements IModFile {
         if (path.length < 1) {
             throw new IllegalArgumentException("Missing path");
         }
+
+        // Kilt: try to resolve in alternative ways
+        if (this.kilt$paths != null) {
+            for (Path p : this.kilt$paths) {
+                Path found = p.resolve(String.join("/", path));
+                if (Files.isRegularFile(found))
+                    return found;
+            }
+        }
+
         return getSecureJar().getPath(String.join("/", path));
     }
 
